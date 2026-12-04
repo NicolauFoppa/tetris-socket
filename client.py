@@ -163,8 +163,8 @@ LETRAS = {
 }
 
 PILHA = [
-    "XX    XXX    XX   X ",
-    "XXX XXXXXXX XXXXX XX",
+    "X    XX   " + "XX    XXX    XX   X " + "   XXX   X",
+    "XX XXXXX X" + "XXX XXXXXXX XXXXX XX" + "XX XXXXXXX",
 ]
 
 LETRAS_NUMEROS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 "
@@ -221,10 +221,12 @@ def escrever(texto, cor, pos, centralizado=True):
     tela.blit(img, rect)
 
 
-def desenhar_bloco(x, y, cor, tam=TAM_BLOCO):
-    pygame.draw.rect(tela, ESCURO, (x, y, tam, tam))
-    pygame.draw.rect(tela, cor, (x + 1, y + 1, tam - 2, tam - 2))
-    pygame.draw.rect(tela, FUNDO, (x + 2, y + 2, 1, 1))
+def desenhar_bloco(x, y, cor, tam=TAM_BLOCO, superficie=None):
+    if superficie is None:
+        superficie = tela
+    pygame.draw.rect(superficie, ESCURO, (x, y, tam, tam))
+    pygame.draw.rect(superficie, cor, (x + 1, y + 1, tam - 2, tam - 2))
+    pygame.draw.rect(superficie, FUNDO, (x + 2, y + 2, 1, 1))
 
 
 def desenhar_titulo(texto, y, tam=6):
@@ -437,11 +439,14 @@ def desenhar_menu():
 
     escrever("SETAS + ENTER", MEDIO, (LARGURA // 2, 138))
 
+
+def desenhar_pilha(superficie):
     for lin, linha in enumerate(PILHA):
         for col, c in enumerate(linha):
             if c == "X":
                 cor = MEDIO if (col // 2 + lin) % 2 == 0 else CLARO
-                desenhar_bloco(col * TAM_BLOCO, ALTURA - (len(PILHA) - lin) * TAM_BLOCO, cor)
+                y = ALTURA - (len(PILHA) - lin) * TAM_BLOCO
+                desenhar_bloco(col * TAM_BLOCO, y, cor, superficie=superficie)
 
 
 # tela do ip
@@ -521,7 +526,6 @@ class Jogo:
         self.peca_atual = self.nova_peca()
         self.proxima_peca = self.nova_peca()
         self.pontos = 0
-        self.linhas_feitas = 0
         self.timer_queda = 0.0
         self.fim_de_jogo = False
         self.resultado = None
@@ -530,11 +534,8 @@ class Jogo:
     def nova_peca(self):
         return Peca(5, 2, self.gerador.choice(shapes))
 
-    def nivel(self):
-        return self.linhas_feitas // 10
-
     def intervalo_queda(self):
-        return max(0.1, 0.8 - self.nivel() * 0.07)
+        return 0.8
 
     def mover(self, dx, dy, giro=0):
         peca = self.peca_atual
@@ -558,8 +559,7 @@ class Jogo:
 
         apagadas = limpar_linhas(self.grade, self.travadas)
         if apagadas:
-            self.pontos += PONTOS_LINHAS[apagadas] * (self.nivel() + 1)
-            self.linhas_feitas += apagadas
+            self.pontos += PONTOS_LINHAS[apagadas]
             self.grade = criar_grade(self.travadas)
             self.enviar(f"ATAQUE:{apagadas}")
 
@@ -752,6 +752,7 @@ while rodando:
     if estado == "menu":
         desenhar_menu()
         quadro.blit(tela, (MARGEM_X, 0))
+        desenhar_pilha(quadro)
     elif estado == "ip":
         atualizar_ip()
         desenha_ip()
